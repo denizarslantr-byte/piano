@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>Giriş</title>
+<script src="../config/branding.js"></script>
+<link rel="stylesheet" href="../assets/piano-theme.css">
+<link rel="stylesheet" href="../assets/theme-overrides.css">
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#d6a63f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="../icons/icon-192.png">
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});}</script>
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:var(--bg)}
+.wrap{width:100%;max-width:380px;padding:0 20px}
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:32px 28px;margin-top:20px}
+.card h2{color:var(--gold2);margin:0 0 24px;font-size:15px;text-transform:uppercase;letter-spacing:1px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:6px}
+.field input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:12px 14px;font-size:15px;outline:none;transition:border-color .2s;box-sizing:border-box}
+.field input:focus{border-color:var(--gold)}
+.btn-giris{width:100%;background:linear-gradient(135deg,var(--gold,#d6a63f),#a07830);border:none;border-radius:10px;color:#1a0f00;padding:14px;font-size:15px;font-weight:900;cursor:pointer;margin-top:8px;letter-spacing:.5px;transition:opacity .2s}
+.btn-giris:hover{opacity:.9}
+.btn-giris:disabled{opacity:.5;cursor:not-allowed}
+.err{color:#f87171;font-size:13px;margin-top:12px;text-align:center;min-height:20px}
+.loading{color:var(--gold2);font-size:13px;margin-top:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="app-brand">
+    <div class="p brand-logo-wrap">S</div>
+    <div class="name brand-name">SİSTEM ADI</div>
+    <div class="sub brand-sub">SİSTEM GİRİŞİ</div>
+  </div>
+
+  <div class="card">
+    <h2>🔐 Kullanıcı Girişi</h2>
+    <div class="field">
+      <label>Kullanıcı Adı</label>
+      <input type="text" id="uname" placeholder="kullanıcı adı" autocomplete="username" autocapitalize="none">
+    </div>
+    <div class="field">
+      <label>Şifre</label>
+      <input type="password" id="upass" placeholder="••••••••" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-giris" id="loginBtn" onclick="doLogin()">GİRİŞ YAP</button>
+    <div class="err" id="errMsg"></div>
+    <div class="loading" id="loadMsg" style="display:none">Kontrol ediliyor...</div>
+  </div>
+</div>
+
+<script src="../config/config.js"></script>
+<script src="../config/firebase.js"></script>
+<script src="../assets/common.js"></script>
+<script src="../assets/firebase-api.js"></script>
+<script>
+// ── Rol → Sayfa yönlendirme tablosu ──────────────────────────
+var ROLE_MAP = {
+  admin:   "../admin/admin.html",
+  merkez:  "../center/dashboard.html",
+  patron:  "../patron/index.html",
+  boss:    "../boss/dashboard.html",
+  izleme:  "../boss/dashboard.html",
+  bolgeci: "../bolgeci/index.html",
+  region:  "../region/index.html",
+  otel:    "../hotel/mobile-hotel-panel.html"
+};
+
+// ── Zaten giriş yapılmışsa yönlendir ─────────────────────────
+(function checkExisting() {
+  // Sistem kullanıcısı
+  var sys = JSON.parse(sessionStorage.getItem("pianoUser") || "null");
+  if (sys && sys.role) { redirect(sys.role); return; }
+  // Otel kullanıcısı
+  var hotel = localStorage.getItem("hotel");
+  if (hotel) { redirect("otel"); return; }
+})();
+
+function redirect(role) {
+  var url = ROLE_MAP[role] || "../hotel/mobile-hotel-panel.html";
+  window.location.replace(url);
+}
+
+// ── Giriş ─────────────────────────────────────────────────────
+async function doLogin() {
+  var username = document.getElementById("uname").value.trim();
+  var password = document.getElementById("upass").value;
+  var errEl  = document.getElementById("errMsg");
+  var loadEl = document.getElementById("loadMsg");
+  var btn    = document.getElementById("loginBtn");
+
+  errEl.innerText = "";
+  if (!username || !password) { errEl.innerText = "Kullanıcı adı ve şifre girin."; return; }
+
+  btn.disabled = true;
+  loadEl.style.display = "block";
+
+  try {
+    // 1) Önce sistem kullanıcısı olarak dene (admin / merkez / patron / boss / bolgeci)
+    var sysUser = await loginUser(username, password).catch(function(){ return null; });
+    if (sysUser && sysUser.role) {
+      sessionStorage.setItem("pianoUser", JSON.stringify({
+        id:       sysUser.id,
+        username: sysUser.username,
+        name:     sysUser.name || sysUser.username,
+        role:     sysUser.role
+      }));
+      redirect(sysUser.role);
+      return;
+    }
+
+    // 2) Sistem kullanıcısı değilse otel kullanıcısı olarak dene
+    var hotelData = await loginHotel(username, password).catch(function(){ return null; });
+    if (hotelData && hotelData.hotel) {
+      localStorage.setItem("hotel",     hotelData.hotel);
+      localStorage.setItem("hotelCode", hotelData.code || username);
+      redirect("otel");
+      return;
+    }
+
+    // 3) Her ikisi de başarısız
+    errEl.innerText = "❌ Kullanıcı adı veya şifre hatalı.";
+    document.getElementById("upass").value = "";
+
+  } catch (e) {
+    errEl.innerText = "❌ Bağlantı hatası. Tekrar deneyin.";
+  }
+
+  btn.disabled = false;
+  loadEl.style.display = "none";
+}
+</script>
+<script src="../assets/theme-manager.js"></script>
+</body>
+</html>
