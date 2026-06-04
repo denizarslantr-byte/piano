@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>Marka Ayarları</title>
+<link rel="stylesheet" href="../assets/piano-theme.css">
+<link rel="stylesheet" href="../assets/theme-overrides.css">
+<style>
+  body { max-width: 860px; margin: 0 auto; padding: 16px; }
+
+  .page-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .page-header h1 { color: var(--gold2); font-size: 18px; margin: 0; flex: 1; }
+  .back-btn {
+    background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text2); border-radius: 8px; padding: 8px 14px;
+    font-size: 13px; cursor: pointer; text-decoration: none;
+  }
+  .back-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px;
+  }
+  .card h2 { color: var(--gold2); font-size: 14px; margin: 0 0 20px;
+             text-transform: uppercase; letter-spacing: .8px; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 11px; color: var(--text2);
+                 text-transform: uppercase; letter-spacing: .5px;
+                 font-weight: 700; margin-bottom: 6px; }
+  .field input[type=text],
+  .field input[type=url],
+  .field input[type=color] {
+    width: 100%; background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); padding: 11px 14px;
+    font-size: 14px; outline: none; transition: border-color .2s; box-sizing: border-box;
+  }
+  .field input:focus { border-color: var(--gold); }
+  .field input[type=color] { height: 46px; padding: 6px 10px; cursor: pointer; }
+
+  .field .hint { font-size: 11px; color: var(--text2); margin-top: 5px; }
+
+  /* Logo yükleme alanı */
+  .logo-drop {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 20px; text-align: center; cursor: pointer;
+    transition: border-color .2s; position: relative;
+  }
+  .logo-drop:hover, .logo-drop.drag-over { border-color: var(--gold); }
+  .logo-drop input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .logo-drop .drop-text { color: var(--text2); font-size: 13px; pointer-events: none; }
+  .logo-drop .drop-text strong { color: var(--gold2); display: block; font-size: 15px; margin-bottom: 4px; }
+
+  /* Önizleme */
+  #preview-card {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px 24px; text-align: center;
+    grid-column: 1 / -1;
+  }
+  #preview-card h2 { color: var(--gold2); font-size: 14px; margin: 0 0 24px;
+                     text-transform: uppercase; letter-spacing: .8px; }
+  .preview-brand { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .preview-logo-wrap {
+    width: 72px; height: 72px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--gold,#d6a63f), #a07830);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; font-weight: 900; color: #1a0f00;
+    overflow: hidden;
+  }
+  .preview-logo-wrap img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+  .preview-name { font-size: 22px; font-weight: 900; color: var(--text); letter-spacing: 1.5px; }
+  .preview-sub  { font-size: 12px; color: var(--text2); letter-spacing: 1px; }
+  .preview-bar  {
+    display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; justify-content: center;
+  }
+  .preview-chip {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    background: var(--bg2); border: 1px solid var(--border); color: var(--text2);
+  }
+  .preview-chip.active { background: var(--gold,#d6a63f); color: #1a0f00; border-color: transparent; }
+
+  /* Kaydet butonu */
+  .btn-save {
+    width: 100%; background: linear-gradient(135deg, var(--gold,#d6a63f), #a07830);
+    border: none; border-radius: 10px; color: #1a0f00; padding: 14px;
+    font-size: 15px; font-weight: 900; cursor: pointer; letter-spacing: .5px;
+    margin-top: 4px; transition: opacity .2s;
+  }
+  .btn-save:hover { opacity: .88; }
+  .btn-save:disabled { opacity: .5; cursor: not-allowed; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #22c55e; color: #fff; padding: 12px 24px; border-radius: 10px;
+    font-weight: 700; font-size: 14px; z-index: 9999;
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  .toast.err { background: #ef4444; }
+  .toast.show { opacity: 1; }
+
+  .logo-preview-wrap {
+    width: 64px; height: 64px; border-radius: 12px;
+    background: var(--bg2); border: 1px solid var(--border);
+    overflow: hidden; margin: 10px auto 0; display: none;
+  }
+  .logo-preview-wrap img { width: 100%; height: 100%; object-fit: contain; }
+
+  .or-sep { text-align: center; color: var(--text2); font-size: 12px; margin: 10px 0; }
+
+  .reset-link {
+    display: inline-block; margin-top: 8px; font-size: 12px;
+    color: var(--text2); cursor: pointer; text-decoration: underline;
+  }
+  .reset-link:hover { color: #f87171; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <a href="index.html" class="back-btn">← Admin Paneli</a>
+  <h1>🎨 Marka Ayarları</h1>
+</div>
+
+<div class="grid">
+
+  <!-- ── SOL: Form ── -->
+  <div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Firma Kimliği</h2>
+
+      <div class="field">
+        <label>Firma Adı <span style="color:#f87171">*</span></label>
+        <input type="text" id="inp-name" placeholder="Örn: ATLAS TURİZM" maxlength="50">
+        <div class="hint">Tüm sayfa başlıklarında ve üst menüde görünür.</div>
+      </div>
+
+      <div class="field">
+        <label>Kısa Ad / Uygulama Adı</label>
+        <input type="text" id="inp-short" placeholder="Örn: ATLAS" maxlength="20">
+        <div class="hint">Telefona eklendiğinde (PWA) uygulama adı olarak kullanılır.</div>
+      </div>
+
+      <div class="field">
+        <label>Alt Başlık</label>
+        <input type="text" id="inp-subtitle" placeholder="Örn: YÖNETİM PANELİ" maxlength="40">
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Logo</h2>
+
+      <!-- Dosya yükleme -->
+      <div class="logo-drop" id="drop-zone">
+        <input type="file" id="logo-file" accept="image/*" onchange="handleFileUpload(this)">
+        <div class="drop-text">
+          <strong>📁 Logo Yükle</strong>
+          PNG, JPG veya SVG — önerilen boyut 256×256 px
+        </div>
+      </div>
+
+      <div class="logo-preview-wrap" id="logo-preview-wrap">
+        <img id="logo-preview-img" src="" alt="logo önizleme">
+      </div>
+      <span class="reset-link" id="logo-clear-btn" style="display:none" onclick="clearLogo()">✕ Logoyu kaldır</span>
+
+      <div class="or-sep">— veya URL ile ekle —</div>
+
+      <div class="field">
+        <label>Logo URL</label>
+        <input type="url" id="inp-logo-url" placeholder="https://..." oninput="onLogoUrlChange(this.value)">
+        <div class="hint">Yükleme yerine bir URL de girebilirsiniz.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Renk</h2>
+      <div class="field">
+        <label>Ana Renk (vurgu)</label>
+        <input type="color" id="inp-color" value="#d6a63f" oninput="updatePreview()">
+        <div class="hint">Butonlar, başlıklar ve logo zemin rengi.</div>
+      </div>
+      <div class="field">
+        <label>Arka Plan Rengi</label>
+        <input type="color" id="inp-bg" value="#07080f" oninput="updatePreview()">
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── SAĞ: Önizleme ── -->
+  <div>
+    <div class="card" style="position:sticky;top:16px">
+      <h2>Canlı Önizleme</h2>
+
+      <div class="preview-brand">
+        <div class="preview-logo-wrap" id="prev-logo-wrap">
+          <span id="prev-letter">S</span>
+        </div>
+        <div class="preview-name" id="prev-name">SİSTEM ADI</div>
+        <div class="preview-sub"  id="prev-sub">YÖNETİM PANELİ</div>
+      </div>
+
+      <div class="preview-bar">
+        <span class="preview-chip active" id="prev-chip-active">ANA RENK</span>
+        <span class="preview-chip">Normal Chip</span>
+        <span class="preview-chip">Normal Chip</span>
+      </div>
+
+      <div style="margin-top:20px;padding:14px;background:var(--bg2);border-radius:10px;font-size:13px;color:var(--text2)">
+        <strong style="color:var(--text)">Sayfa başlığı:</strong><br>
+        <span id="prev-title" style="color:var(--gold2)">SİSTEM ADI — Giriş</span>
+      </div>
+
+      <button class="btn-save" id="saveBtn" onclick="doSave()">💾 KAYDET</button>
+      <div style="text-align:center;margin-top:10px">
+        <span class="reset-link" onclick="resetBrand()">Varsayılana sıfırla</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../config/config.js"></script>
+<script src="../config/firebase.js"></script>
+<script src="../config/branding.js"></script>
+<script src="../assets/common.js"></script>
+<script src="../assets/firebase-api.js"></script>
+<script>
+  var _logoBase64 = "";
+
+  // ── Sayfa yüklenince mevcut ayarları forma doldur ──
+  window.addEventListener("load", function () {
+    var b = window.getBrand ? window.getBrand() : {};
+    document.getElementById("inp-name").value     = b.name        || "";
+    document.getElementById("inp-short").value    = b.shortName   || "";
+    document.getElementById("inp-subtitle").value = b.subtitle    || "";
+    document.getElementById("inp-color").value    = b.primaryColor|| "#d6a63f";
+    document.getElementById("inp-bg").value       = b.bgColor     || "#07080f";
+    if (b.logo) {
+      setLogoPreview(b.logo);
+      if (b.logo.startsWith("data:")) _logoBase64 = b.logo;
+      else document.getElementById("inp-logo-url").value = b.logo;
+    }
+    updatePreview();
+  });
+
+  // ── Dosya yükleme → base64 ──
+  function handleFileUpload(input) {
+    var file = input.files[0];
+    if (!file) return;
+    if (file.size > 500 * 1024) { showToast("Logo en fazla 500 KB olabilir.", true); return; }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      _logoBase64 = e.target.result;
+      document.getElementById("inp-logo-url").value = "";
+      setLogoPreview(_logoBase64);
+      updatePreview();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function onLogoUrlChange(url) {
+    _logoBase64 = "";
+    setLogoPreview(url || null);
+    updatePreview();
+  }
+
+  function setLogoPreview(src) {
+    var wrap = document.getElementById("logo-preview-wrap");
+    var img  = document.getElementById("logo-preview-img");
+    var clrBtn = document.getElementById("logo-clear-btn");
+    if (src) {
+      img.src = src;
+      wrap.style.display = "block";
+      clrBtn.style.display = "inline-block";
+    } else {
+      wrap.style.display = "none";
+      clrBtn.style.display = "none";
+    }
+  }
+
+  function clearLogo() {
+    _logoBase64 = "";
+    document.getElementById("inp-logo-url").value = "";
+    document.getElementById("logo-file").value = "";
+    setLogoPreview(null);
+    updatePreview();
+  }
+
+  // ── Canlı önizleme güncelle ──
+  function updatePreview() {
+    var name     = document.getElementById("inp-name").value.trim()     || "SİSTEM ADI";
+    var subtitle = document.getElementById("inp-subtitle").value.trim() || "YÖNETİM PANELİ";
+    var color    = document.getElementById("inp-color").value;
+    var bg       = document.getElementById("inp-bg").value;
+    var logoUrl  = _logoBase64 || document.getElementById("inp-logo-url").value.trim();
+    var letter   = name.charAt(0).toUpperCase();
+
+    document.getElementById("prev-name").textContent  = name;
+    document.getElementById("prev-sub").textContent   = subtitle;
+    document.getElementById("prev-title").textContent = name + " — Giriş";
+    document.getElementById("prev-letter").textContent = letter;
+
+    var wrap = document.getElementById("prev-logo-wrap");
+    wrap.style.background = "linear-gradient(135deg," + color + ",#a07830)";
+    document.documentElement.style.setProperty("--gold",  color);
+    document.documentElement.style.setProperty("--gold2", color);
+    document.body.style.background = bg;
+
+    if (logoUrl) {
+      wrap.innerHTML = '<img src="' + logoUrl + '" alt="logo" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;">';
+      wrap.style.background = "transparent";
+    } else {
+      wrap.innerHTML = '<span id="prev-letter" style="font-size:32px;font-weight:900;color:#1a0f00">' + letter + '</span>';
+      wrap.style.background = "linear-gradient(135deg," + color + ",#a07830)";
+    }
+
+    var chip = document.getElementById("prev-chip-active");
+    if (chip) { chip.style.background = color; chip.style.color = "#1a0f00"; }
+  }
+
+  // ── Form alanlarına dinleyici ekle ──
+  ["inp-name","inp-short","inp-subtitle","inp-color","inp-bg"].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("input", updatePreview);
+  });
+
+  // ── Kaydet ──
+  function doSave() {
+    var name = document.getElementById("inp-name").value.trim();
+    if (!name) { showToast("Firma adı zorunludur.", true); return; }
+
+    var logoUrl = _logoBase64 || document.getElementById("inp-logo-url").value.trim();
+
+    var brandData = {
+      name:         name,
+      shortName:    document.getElementById("inp-short").value.trim()    || name,
+      subtitle:     document.getElementById("inp-subtitle").value.trim() || "YÖNETİM PANELİ",
+      logo:         logoUrl,
+      primaryColor: document.getElementById("inp-color").value,
+      bgColor:      document.getElementById("inp-bg").value,
+      textOnPrimary:"#1a0f00"
+    };
+
+    var btn = document.getElementById("saveBtn");
+    btn.disabled = true;
+    btn.textContent = "Kaydediliyor...";
+
+    if (typeof saveBrand === "function") {
+      saveBrand(brandData, function (err) {
+        btn.disabled = false;
+        btn.textContent = "💾 KAYDET";
+        if (err) showToast("Firebase kaydedilemedi, tarayıcıya kaydedildi.", true);
+        else     showToast("✅ Marka ayarları kaydedildi!");
+      });
+    } else {
+      // branding.js yüklenmediyse localStorage'a yaz
+      try { localStorage.setItem("app_branding", JSON.stringify(brandData)); } catch(e){}
+      btn.disabled = false;
+      btn.textContent = "💾 KAYDET";
+      showToast("✅ Kaydedildi (yerel).");
+    }
+  }
+
+  function resetBrand() {
+    if (!confirm("Tüm marka ayarlarını varsayılana sıfırlamak istiyor musunuz?")) return;
+    localStorage.removeItem("app_branding");
+    if (typeof fbSet === "function") fbSet("ayarlar/marka", null).catch(function(){});
+    location.reload();
+  }
+
+  function showToast(msg, isErr) {
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "toast" + (isErr ? " err" : "") + " show";
+    setTimeout(function () { el.className = "toast" + (isErr ? " err" : ""); }, 3000);
+  }
+
+  // Drag-over görsel efekti
+  var dz = document.getElementById("drop-zone");
+  dz.addEventListener("dragover",  function(e){e.preventDefault();dz.classList.add("drag-over");});
+  dz.addEventListener("dragleave", function(){dz.classList.remove("drag-over");});
+  dz.addEventListener("drop",      function(e){e.preventDefault();dz.classList.remove("drag-over");
+    var f=e.dataTransfer.files[0]; if(f){var fi=document.getElementById("logo-file");
+    Object.defineProperty(fi,"files",{value:e.dataTransfer.files});handleFileUpload(fi);}});
+</script>
+<script src="../assets/theme-manager.js"></script>
+</body>
+</html>
