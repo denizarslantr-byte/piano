@@ -1,10 +1,21 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Piano Deri Otel Girişi</title>
   <link rel="stylesheet" href="../assets/piano-theme.css">
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#d8aa4b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PD Otel">
+  <link rel="apple-touch-icon" href="../icons/otel-192.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="../icons/otel-152.png">
+  <link rel="apple-touch-icon" sizes="144x144" href="../icons/otel-144.png">
+  <script src="../config/branding.js"></script>
 </head>
 <body>
 <div class="app" style="max-width:460px">
@@ -33,8 +44,10 @@
     <div id="loginErr" class="notice" style="display:none;margin-top:11px"></div>
   </div>
 </div>
-<script src="../config/config.js"></script>
-<script src="../assets/common.js"></script>
+<script src="../config/config.js?v=20260515-admin-excel-hotel-lock-notif-fix"></script>
+<script src="../config/firebase.js?v=20260515-admin-excel-hotel-lock-notif-fix"></script>
+<script src="../assets/common.js?v=20260515-admin-excel-hotel-lock-notif-fix"></script>
+<script src="../assets/firebase-api.js?v=20260515-admin-excel-hotel-lock-notif-fix"></script>
 <script>
 showApiWarning();
 window.addEventListener("load",()=>{
@@ -43,10 +56,10 @@ window.addEventListener("load",()=>{
   if(c){code.value=c;password.value=p||"";rememberMe.checked=true;}
 });
 async function login(){
-  if(!checkApiConfig())return;
   const c=code.value.trim(), p=password.value.trim();
   if(!c||!p){loginErr.innerText="Kod ve şifre zorunlu";loginErr.style.display="block";return;}
-  const r=await apiGet("login",{code:c,password:p});
+  const hotelData = await loginHotel(c, p);
+  const r = hotelData ? {success:true, hotel:hotelData.hotel, code:hotelData.code} : {success:false, message:"Hatalı kullanici kodu veya sifre"};
   if(r.success){
     localStorage.setItem("hotel",r.hotel);
     localStorage.setItem("hotelCode",r.code);
@@ -59,5 +72,15 @@ async function login(){
   }
 }
 </script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('../sw.js', { scope: '../' })
+      .catch(e => console.log('SW error:', e));
+  });
+}
+</script>
 </body>
 </html>
+
